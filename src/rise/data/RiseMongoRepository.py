@@ -5,7 +5,7 @@ from src.rise.utils import RiseUtils
 
 
 class RiseMongoRepository:
-    # name of the database connected to this repository
+    # Default database name, overridden by mongoMain.dbName when configured.
     s_sDB_NAME = "rise"
 
     def __init__(self):
@@ -19,6 +19,9 @@ class RiseMongoRepository:
         """
         oCollection = None
         try:
+            if MongoDBClient._s_oConfig is not None:
+                RiseMongoRepository.s_sDB_NAME = MongoDBClient._s_oConfig.mongoMain.dbName
+
             oMongoClient = MongoDBClient()
             oDatabase = oMongoClient.client[RiseMongoRepository.s_sDB_NAME]
 
