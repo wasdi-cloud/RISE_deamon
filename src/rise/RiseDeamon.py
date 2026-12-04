@@ -314,28 +314,32 @@ class RiseDeamon:
             oGeoService = GeoserverService()
             aoDeletedEntitiesIds = []
 
-            for oEntity in aoLayerEntities:
-                sLayerId = oEntity.layerId
+            if aoLayerEntities is not None:
+                if len(aoLayerEntities) > 0:
+                    for oEntity in aoLayerEntities:
+                        sLayerId = oEntity.layerId
 
-                if RiseUtils.isNoneOrEmpty(sLayerId):
-                    logging.debug("RiseDeamon.cleanLayers: found an empty layer id")
-                    continue
+                        if RiseUtils.isNoneOrEmpty(sLayerId):
+                            logging.debug("RiseDeamon.cleanLayers: found an empty layer id")
+                            continue
 
-                if oGeoService.deleteLayer(sLayerId):
-                    aoDeletedEntitiesIds.append(oEntity.id)
-                    logging.debug(f"RiseDeamon.cleanLayers: layer {sLayerId} has been deleted from Geoserver")
-                else:
-                    if not oGeoService.existsLayer(sLayerId):
-                        logging.info("RiseDeamon.cleanLayers: the layer " + sLayerId + " does not exists in Geoserver, we consider it deleted")
-                        aoDeletedEntitiesIds.append(oEntity.id)
+                        if oGeoService.deleteLayer(sLayerId):
+                            aoDeletedEntitiesIds.append(oEntity.id)
+                            logging.debug(f"RiseDeamon.cleanLayers: layer {sLayerId} has been deleted from Geoserver")
+                        else:
+                            if not oGeoService.existsLayer(sLayerId):
+                                logging.info("RiseDeamon.cleanLayers: the layer " + sLayerId + " does not exists in Geoserver, we consider it deleted")
+                                aoDeletedEntitiesIds.append(oEntity.id)
 
             iDeletedLayers = 0
+
             # to be sure that the Layer entities have not been updated while we were deleting the layers from Geoserver,
             # we reload the entities, before updating them
             if len(aoDeletedEntitiesIds)>0:
                 aoDeletedLayers = oLayerRepo.getAllEntitiesById(aoDeletedEntitiesIds)
                 list(map(lambda oLayer: setattr(oLayer, "published", False), aoDeletedLayers))
                 iDeletedLayers = oLayerRepo.updateAllEntities(aoDeletedLayers)
+            
             logging.info(f"RiseDeamon.cleanLayers: number of cleaned layers is equal to {iDeletedLayers}")
 
         except Exception as oEx:
@@ -473,7 +477,6 @@ if __name__ == '__main__':
         if sOpt in ("-c", "--config"):
             # Override the config file path
             sConfigFilePath = sArg
-
     # Get the config as an object
     oRiseConfig = RiseDeamon.readConfigFile(sConfigFilePath)
 
@@ -489,6 +492,8 @@ if __name__ == '__main__':
     logging.getLogger("pymongo").setLevel(logging.ERROR)
 
     try:
+        logging.debug("Starting RiseDeamon with Configuration file path: " + sConfigFilePath)
+
         # Create the Deamon class
         oDemon = RiseDeamon(oRiseConfig)
 
